@@ -1,0 +1,5 @@
+{
+  "name": "Telecom License Regulator",
+  "description": "A web application for a regulator to manage cellular and public radio station licenses. It allows for CRUD operations, fee adjustments, license comparisons, and expiry calculations.",
+  "requestFramePermissions": []
+}
