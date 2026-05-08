@@ -26,6 +26,9 @@ const emptyLicense: Omit<License, 'id'> = {
 
 const LicenseFormModal: React.FC<LicenseFormModalProps> = ({ isOpen, onClose, onSave, license, baseFees }) => {
     const [formData, setFormData] = useState(license ? { ...license } : { ...emptyLicense, id: '' });
+    const [isLocating, setIsLocating] = useState(false);
+    const [locationMessage, setLocationMessage] = useState<string>('');
+    const [locationError, setLocationError] = useState<string>('');
 
     useEffect(() => {
         const newFormData = license ? { ...license } : { ...emptyLicense, id: '' };
@@ -33,11 +36,29 @@ const LicenseFormModal: React.FC<LicenseFormModalProps> = ({ isOpen, onClose, on
             newFormData.applicationFeePaid = baseFees.ctl;
         }
         setFormData(newFormData);
+        setLocationMessage('');
+        setLocationError('');
     }, [license, isOpen, baseFees]);
+
+    const parseFieldValue = (name: string, value: string) => {
+        const numericFields = [
+            'applicationFeePaid',
+            'licenseFeePaid',
+            'validityPeriodYears',
+            'annualFrequencyFee',
+            'annualUSFContribution'
+        ];
+
+        if (numericFields.includes(name)) {
+            return parseFloat(value) || 0;
+        }
+
+        return value;
+    };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setFormData(prev => ({ ...prev, [name]: parseFieldValue(name, value) }));
     };
 
     const handleGpsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -58,6 +79,45 @@ const LicenseFormModal: React.FC<LicenseFormModalProps> = ({ isOpen, onClose, on
             annualFrequencyFee: newType === LicenseType.PRSL ? 3000 : 0,
             annualUSFContribution: newType === LicenseType.CTL ? (prev.annualUSFContribution || 25000) : 0,
         }));
+    };
+
+    const handleUseCurrentLocation = () => {
+        if (!navigator.geolocation) {
+            setLocationError('Geolocation is not supported by your browser.');
+            return;
+        }
+
+        setIsLocating(true);
+        setLocationError('');
+        setLocationMessage('Requesting current location...');
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+
+                setFormData(prev => ({
+                    ...prev,
+                    gps: {
+                        lat,
+                        lng
+                    }
+                }));
+
+                setLocationMessage(`Location set to ${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+                setIsLocating(false);
+            },
+            (error) => {
+                setLocationError(error.message || 'Unable to read current location.');
+                setLocationMessage('');
+                setIsLocating(false);
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 60000
+            }
+        );
     };
     
     const handleSubmit = (e: React.FormEvent) => {
@@ -111,6 +171,47 @@ const LicenseFormModal: React.FC<LicenseFormModalProps> = ({ isOpen, onClose, on
                         <input type="number" step="any" name="lng" value={formData.gps.lng} onChange={handleGpsChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
                     </div>
                 </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <p className="text-sm text-gray-600">Use browser geolocation to fill the coordinates automatically.</p>
+                    <button
+                        type="button"
+                        onClick={handleUseCurrentLocation}
+                        disabled={isLocating}
+                        className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2 px-4 rounded-lg transition duration-150 ease-in-out"
+                    >
+                        {isLocating ? 'Locating…' : 'Use Current Location'}
+                    </button>
+                </div>
+
+                {(locationMessage || locationError) && (
+                    <div className="mt-3 text-sm">
+                        {locationMessage && <p className="text-green-700">{locationMessage}</p>}
+                        {locationError && <p className="text-red-700">{locationError}</p>}
+                    </div>
+                )}
+
+                {(formData.gps.lat !== 0 || formData.gps.lng !== 0) && (
+                    <div className="mt-4 rounded-lg overflow-hidden border border-gray-200">
+                        <div className="bg-gray-50 p-2 text-sm text-gray-600">Live location preview</div>
+                        <img
+                            src={`https://staticmap.openstreetmap.de/staticmap.php?center=${formData.gps.lat},${formData.gps.lng}&zoom=12&size=600x300&markers=${formData.gps.lat},${formData.gps.lng},red-pushpin`}
+                            alt="Map preview"
+                            className="w-full h-64 object-cover"
+                        />
+                        <div className="p-3 bg-white text-sm text-gray-700">
+                            <a
+                                href={`https://www.openstreetmap.org/?mlat=${formData.gps.lat}&mlon=${formData.gps.lng}#map=14/${formData.gps.lat}/${formData.gps.lng}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-blue-600 hover:underline"
+                            >
+                                Open location in OpenStreetMap
+                            </a>
+                        </div>
+                    </div>
+                )}
+
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Application Fee Paid (USD)</label>

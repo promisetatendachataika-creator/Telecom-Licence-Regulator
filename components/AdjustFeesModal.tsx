@@ -53,11 +53,11 @@ const AdjustFeesModal: React.FC<AdjustFeesModalProps> = ({ isOpen, onClose, onSa
                     <h4 className="font-semibold">Projected New Fees:</h4>
                     <div className="flex justify-between">
                         <span className="text-gray-600">CTL Application Fee:</span>
-                        <span className="font-mono text-gray-800">${currentFees.ctl.toLocaleString()} -> <span className="font-bold text-green-600">${newCtlFee.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></span>
+                        <span className="font-mono text-gray-800">${currentFees.ctl.toLocaleString()} &gt; <span className="font-bold text-green-600">${newCtlFee.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></span>
                     </div>
                      <div className="flex justify-between">
                         <span className="text-gray-600">PRSL Application Fee:</span>
-                        <span className="font-mono text-gray-800">${currentFees.prsl.toLocaleString()} -> <span className="font-bold text-green-600">${newPrslFee.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></span>
+                        <span className="font-mono text-gray-800">${currentFees.prsl.toLocaleString()} &gt; <span className="font-bold text-green-600">${newPrslFee.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></span>
                     </div>
                 </div>
             </div>
